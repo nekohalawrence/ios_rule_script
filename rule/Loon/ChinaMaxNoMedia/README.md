@@ -12,19 +12,19 @@ ChinaMaxNoMedia规则由《RULE GENERATOR 规则生成器》自动生成。
 
 ## 规则统计
 
-最后更新时间：2026-10-04 04:31:55
+最后更新时间：2026-10-28 05:43:46
 
 各类型规则统计：
 | 类型 | 数量(条)  | 
 | ---- | ----  |
-| DOMAIN | 267  | 
+| DOMAIN | 270  | 
 | DOMAIN-KEYWORD | 11  | 
-| DOMAIN-SUFFIX | 110820  | 
+| DOMAIN-SUFFIX | 109773  | 
 | IP-ASN | 1  | 
-| IP-CIDR | 8245  | 
-| IP-CIDR6 | 4269  | 
+| IP-CIDR | 8244  | 
+| IP-CIDR6 | 4312  | 
 | USER-AGENT | 65  | 
-| TOTAL | 123678  | 
+| TOTAL | 122676  | 
 
 
 ## Loon 
