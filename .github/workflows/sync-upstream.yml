@@ -1,0 +1,60 @@
+name: Sync Upstream Advanced
+run-name: Sync upstream ${{ github.event.inputs.upstream_repo || 'default' }}
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      upstream_repo:
+        description: 'Upstream repo, e.g. owner/repo'
+        required: true
+        default: 'blackmatrix7/ios_rule_script'
+      upstream_branch:
+        description: 'Upstream branch'
+        required: true
+        default: 'main'
+      target_branch:
+        description: 'Your target branch'
+        required: true
+        default: 'main'
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Git config
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        run: |
+          UPSTREAM_REPO=${{ github.event.inputs.upstream_repo }}
+          UPSTREAM_BRANCH=${{ github.event.inputs.upstream_branch }}
+          TARGET_BRANCH=${{ github.event.inputs.target_branch }}
+          git remote add upstream https://github.com/${UPSTREAM_REPO}.git
+          git fetch upstream
+
+      - name: Merge
+        id: merge_step
+        run: |
+          UPSTREAM_BRANCH=${{ github.event.inputs.upstream_branch }}
+          TARGET_BRANCH=${{ github.event.inputs.target_branch }}
+          git checkout ${TARGET_BRANCH}
+          git merge upstream/${UPSTREAM_BRANCH} --no-ff -m "chore: sync upstream ${UPSTREAM_BRANCH}"
+        continue-on-error: true
+
+      - name: Push
+        if: steps.merge_step.outcome == 'success'
+        run: |
+          git push origin ${{ github.event.inputs.target_branch }}
+
+      - name: Conflict notice
+        if: steps.merge_step.outcome != 'success'
+        run: echo "❌ Merge conflict occurred! Please resolve manually."
