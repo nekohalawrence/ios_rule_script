@@ -1,9 +1,8 @@
-name: Sync Upstream Advanced
-run-name: Sync upstream ${{ github.event.inputs.upstream_repo || 'default' }}
+name: Sync Upstream
 
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 2 * * *'   # UTC 02:00（北京时间 10:00）
   workflow_dispatch:
     inputs:
       upstream_repo:
@@ -13,15 +12,22 @@ on:
       upstream_branch:
         description: 'Upstream branch'
         required: true
-        default: 'main'
+        default: 'master'
       target_branch:
-        description: 'Your target branch'
+        description: 'Your target branch（你自己 fork 的分支）'
         required: true
-        default: 'main'
+        default: 'master'
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      # 关键：定时触发没有 inputs，必须用 || 兜底默认值
+      UPSTREAM_REPO: ${{ github.event.inputs.upstream_repo || 'blackmatrix7/ios_rule_script' }}
+      UPSTREAM_BRANCH: ${{ github.event.inputs.upstream_branch || 'master' }}
+      TARGET_BRANCH: ${{ github.event.inputs.target_branch || 'master' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,28 +39,24 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Fetch upstream
+      - name: Add upstream and fetch
         run: |
-          UPSTREAM_REPO=${{ github.event.inputs.upstream_repo }}
-          UPSTREAM_BRANCH=${{ github.event.inputs.upstream_branch }}
-          TARGET_BRANCH=${{ github.event.inputs.target_branch }}
-          git remote add upstream https://github.com/${UPSTREAM_REPO}.git
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
           git fetch upstream
 
       - name: Merge
         id: merge_step
-        run: |
-          UPSTREAM_BRANCH=${{ github.event.inputs.upstream_branch }}
-          TARGET_BRANCH=${{ github.event.inputs.target_branch }}
-          git checkout ${TARGET_BRANCH}
-          git merge upstream/${UPSTREAM_BRANCH} --no-ff -m "chore: sync upstream ${UPSTREAM_BRANCH}"
         continue-on-error: true
+        run: |
+          git checkout "${TARGET_BRANCH}"
+          git merge "upstream/${UPSTREAM_BRANCH}" --no-ff -m "chore: sync upstream ${UPSTREAM_BRANCH}"
 
       - name: Push
         if: steps.merge_step.outcome == 'success'
-        run: |
-          git push origin ${{ github.event.inputs.target_branch }}
+        run: git push origin "${TARGET_BRANCH}"
 
       - name: Conflict notice
         if: steps.merge_step.outcome != 'success'
-        run: echo "❌ Merge conflict occurred! Please resolve manually."
+        run: |
+          echo "::warning::Merge conflict! Please resolve manually."
+          exit 1
